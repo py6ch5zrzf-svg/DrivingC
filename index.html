@@ -22,7 +22,7 @@
 <div id="modal" class="modal"><div class="modalbox"><div class="row"><h2 id="modalTitle">День</h2><button onclick="closeModal()">×</button></div><input id="dayPicker" type="date"><div id="dayContent" style="margin-top:12px"></div></div></div>
 <script>
 const KEY='driving_c_v1';
-const APP_VERSION='1.7';
+const APP_VERSION='1.8';
 const DEFAULT_SETTINGS={appName:'Driving C',category:'C',defaultDuration:90,workStart:'08:00',workEnd:'20:00'};
 function normalizeData(x){x=(x&&typeof x==='object')?x:{};x.settings={...DEFAULT_SETTINGS,...(x.settings||{})};x.students=Array.isArray(x.students)?x.students:[];x.lessons=Array.isArray(x.lessons)?x.lessons:[];x.students.forEach(s=>{s.id=String(s.id??uid());s.name=String(s.name??'').trim();s.status=s.status||'Обучается';s.plan=Number(s.plan)||0});x.lessons.forEach(l=>{l.id=String(l.id??uid());l.studentId=String(l.studentId??'');l.done=!!l.done;l.reminder=Number(l.reminder)||0});return x}
 function uid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
@@ -206,6 +206,97 @@ function installSchedule0914November(){
   save();
 }
 
+/* Расписание 30 ноября – 5 декабря 2026. Окончание: стандартные 90 минут. */
+const SCHEDULE_SEED_2026_11_30=[
+  {
+    "date": "2026-11-30",
+    "start": "14:00",
+    "end": "15:30",
+    "name": "Мищенко Михаил"
+  },
+  {
+    "date": "2026-11-30",
+    "start": "15:30",
+    "end": "17:00",
+    "name": "Сутормин Даниил"
+  },
+  {
+    "date": "2026-12-01",
+    "start": "14:00",
+    "end": "15:30",
+    "name": "Шаповалов Григорий"
+  },
+  {
+    "date": "2026-12-01",
+    "start": "15:30",
+    "end": "17:00",
+    "name": "Шаповалов Григорий"
+  },
+  {
+    "date": "2026-12-02",
+    "start": "09:00",
+    "end": "10:30",
+    "name": "Лобов Семён"
+  },
+  {
+    "date": "2026-12-02",
+    "start": "10:30",
+    "end": "12:00",
+    "name": "Лобов Семён"
+  },
+  {
+    "date": "2026-12-03",
+    "start": "14:00",
+    "end": "15:30",
+    "name": "Сысоев Артём"
+  },
+  {
+    "date": "2026-12-03",
+    "start": "15:30",
+    "end": "17:00",
+    "name": "Сысоев Артём"
+  },
+  {
+    "date": "2026-12-04",
+    "start": "14:00",
+    "end": "15:30",
+    "name": "Лобов Семён"
+  },
+  {
+    "date": "2026-12-04",
+    "start": "15:30",
+    "end": "17:00",
+    "name": "Лобов Семён"
+  },
+  {
+    "date": "2026-12-05",
+    "start": "09:00",
+    "end": "10:30",
+    "name": "Мищенко Михаил"
+  },
+  {
+    "date": "2026-12-05",
+    "start": "10:30",
+    "end": "12:00",
+    "name": "Мищенко Михаил"
+  }
+];
+function installSchedule30Nov05Dec(){
+  if(data._scheduleSeed_2026_11_30)return;
+  for(const row of SCHEDULE_SEED_2026_11_30){
+    if(data.lessons.some(l=>l.date===row.date&&row.start<l.end&&row.end>l.start))continue;
+    let st=findScheduleStudent(row.name);
+    if(!st){
+      st={id:uid(),name:row.name,phone:'',status:'Обучается',plan:20,notes:'Добавлен по расписанию 30 ноября – 5 декабря 2026'};
+      data.students.push(st);
+    }
+    data.lessons.push({id:uid(),date:row.date,start:row.start,end:row.end,studentId:String(st.id),
+      type:'Практика',vehicle:'',place:'',reminder:30,notes:'Расписание 30 ноября – 5 декабря 2026 · Окончание условное: 90 мин.',done:false});
+  }
+  data._scheduleSeed_2026_11_30=true;
+  save();
+}
+
 let weekDate=new Date(); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function save(){localStorage.setItem(KEY,JSON.stringify(data))} function iso(d){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)} function dfrom(s){return new Date(s+'T12:00:00')} function monday(d){let x=new Date(d),n=x.getDay()||7;x.setDate(x.getDate()-n+1);x.setHours(0,0,0,0);return x} function dur(l){let [ah,am]=l.start.split(':').map(Number),[bh,bm]=l.end.split(':').map(Number);return Math.max(0,(bh*60+bm-ah*60-am)/60)}
 function studentName(id){id=String(id);if(id==='event_exam_2026_10_20')return 'Экзамен (участники не указаны)';return data.students.find(s=>String(s.id)===id)?.name||'Неизвестный ученик'}
@@ -297,6 +388,6 @@ $('scheduleCsv').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new Fil
 
 function clearAll(){if(confirm('Удалить ВСЕ данные Driving C?')){localStorage.removeItem(KEY);location.reload()}}
 function renderAll(){populateStudents();renderHome();renderWeek();renderStudents();renderJournal();renderReports();renderSettings()}
-installSchedule1216();installSchedule1923();installSchedule0914November();resetForm();renderAll();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1.7').catch(()=>{}));
+installSchedule1216();installSchedule1923();installSchedule0914November();installSchedule30Nov05Dec();resetForm();renderAll();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1.8').catch(()=>{}));
 </script></body></html>
