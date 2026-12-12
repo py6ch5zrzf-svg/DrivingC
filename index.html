@@ -22,7 +22,7 @@
 <div id="modal" class="modal"><div class="modalbox"><div class="row"><h2 id="modalTitle">День</h2><button onclick="closeModal()">×</button></div><input id="dayPicker" type="date"><div id="dayContent" style="margin-top:12px"></div></div></div>
 <script>
 const KEY='driving_c_v1';
-const APP_VERSION='1.8';
+const APP_VERSION='1.9';
 const DEFAULT_SETTINGS={appName:'Driving C',category:'C',defaultDuration:90,workStart:'08:00',workEnd:'20:00'};
 function normalizeData(x){x=(x&&typeof x==='object')?x:{};x.settings={...DEFAULT_SETTINGS,...(x.settings||{})};x.students=Array.isArray(x.students)?x.students:[];x.lessons=Array.isArray(x.lessons)?x.lessons:[];x.students.forEach(s=>{s.id=String(s.id??uid());s.name=String(s.name??'').trim();s.status=s.status||'Обучается';s.plan=Number(s.plan)||0});x.lessons.forEach(l=>{l.id=String(l.id??uid());l.studentId=String(l.studentId??'');l.done=!!l.done;l.reminder=Number(l.reminder)||0});return x}
 function uid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
@@ -281,20 +281,38 @@ const SCHEDULE_SEED_2026_11_30=[
     "name": "Мищенко Михаил"
   }
 ];
-function installSchedule30Nov05Dec(){
-  if(data._scheduleSeed_2026_11_30)return;
-  for(const row of SCHEDULE_SEED_2026_11_30){
+function installPracticeSchedule(rows, flag, period, matchStudent){
+  if(data[flag])return;
+  for(const row of rows){
     if(data.lessons.some(l=>l.date===row.date&&row.start<l.end&&row.end>l.start))continue;
-    let st=findScheduleStudent(row.name);
+    let st=matchStudent(row.name);
     if(!st){
-      st={id:uid(),name:row.name,phone:'',status:'Обучается',plan:20,notes:'Добавлен по расписанию 30 ноября – 5 декабря 2026'};
+      st={id:uid(),name:row.name,phone:'',status:'Обучается',plan:20,notes:`Добавлен по расписанию ${period}`};
       data.students.push(st);
     }
     data.lessons.push({id:uid(),date:row.date,start:row.start,end:row.end,studentId:String(st.id),
-      type:'Практика',vehicle:'',place:'',reminder:30,notes:'Расписание 30 ноября – 5 декабря 2026 · Окончание условное: 90 мин.',done:false});
+      type:'Практика',vehicle:'',place:'',reminder:30,notes:`Расписание ${period} · Окончание условное: 90 мин.`,done:false});
   }
-  data._scheduleSeed_2026_11_30=true;
+  data[flag]=true;
   save();
+}
+
+const SCHEDULE_SEED_2026_12_14=[
+  {date:'2026-12-14', start:'14:00', end:'15:30', name:'Сёмкин Матвей'},
+  {date:'2026-12-14', start:'15:30', end:'17:00', name:'Сёмкин Матвей'},
+  {date:'2026-12-15', start:'14:00', end:'15:30', name:'Лобов Семён'},
+  {date:'2026-12-15', start:'15:30', end:'17:00', name:'Лобов Семён'},
+  {date:'2026-12-16', start:'09:00', end:'10:30', name:'Сысоев Артём'},
+  {date:'2026-12-16', start:'10:30', end:'12:00', name:'Сысоев Артём'},
+  {date:'2026-12-17', start:'15:30', end:'17:00', name:'Мищенко Михаил'},
+  {date:'2026-12-18', start:'14:00', end:'15:30', name:'Палий Семён'},
+  {date:'2026-12-18', start:'15:30', end:'17:00', name:'Палий Семён'}
+];
+
+function findDecemberStudent(name){
+  const target=normNameSeed(name);
+  return data.students.find(s=>normNameSeed(s.name)===target) ||
+    data.students.find(s=>normNameSeed(s.name).startsWith(target+' '));
 }
 
 let weekDate=new Date(); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -388,6 +406,8 @@ $('scheduleCsv').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new Fil
 
 function clearAll(){if(confirm('Удалить ВСЕ данные Driving C?')){localStorage.removeItem(KEY);location.reload()}}
 function renderAll(){populateStudents();renderHome();renderWeek();renderStudents();renderJournal();renderReports();renderSettings()}
-installSchedule1216();installSchedule1923();installSchedule0914November();installSchedule30Nov05Dec();resetForm();renderAll();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1.8').catch(()=>{}));
+installSchedule1216();installSchedule1923();installSchedule0914November();installPracticeSchedule(SCHEDULE_SEED_2026_11_30,'_scheduleSeed_2026_11_30','30 ноября – 5 декабря 2026',findScheduleStudent);
+installPracticeSchedule(SCHEDULE_SEED_2026_12_14,'_scheduleSeed_2026_12_14','14–19 декабря 2026',findDecemberStudent);
+resetForm();renderAll();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1.9').catch(()=>{}));
 </script></body></html>
