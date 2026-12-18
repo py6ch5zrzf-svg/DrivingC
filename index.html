@@ -22,7 +22,7 @@
 <div id="modal" class="modal"><div class="modalbox"><div class="row"><h2 id="modalTitle">День</h2><button onclick="closeModal()">×</button></div><input id="dayPicker" type="date"><div id="dayContent" style="margin-top:12px"></div></div></div>
 <script>
 const KEY='driving_c_v1';
-const APP_VERSION='1.9';
+const APP_VERSION='1.10';
 const DEFAULT_SETTINGS={appName:'Driving C',category:'C',defaultDuration:90,workStart:'08:00',workEnd:'20:00'};
 function normalizeData(x){x=(x&&typeof x==='object')?x:{};x.settings={...DEFAULT_SETTINGS,...(x.settings||{})};x.students=Array.isArray(x.students)?x.students:[];x.lessons=Array.isArray(x.lessons)?x.lessons:[];x.students.forEach(s=>{s.id=String(s.id??uid());s.name=String(s.name??'').trim();s.status=s.status||'Обучается';s.plan=Number(s.plan)||0});x.lessons.forEach(l=>{l.id=String(l.id??uid());l.studentId=String(l.studentId??'');l.done=!!l.done;l.reminder=Number(l.reminder)||0});return x}
 function uid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
@@ -35,7 +35,7 @@ const SCHEDULE_SEED_2026_10_05=[
   {date:'2026-10-06',start:'15:30',end:'17:00',name:'Сутормин Данил'},
   {date:'2026-10-07',start:'14:00',end:'15:30',name:'Лобов Семён'},
   {date:'2026-10-07',start:'15:30',end:'17:00',name:'Сысоев Артём'},
-  {date:'2026-10-08',start:'14:00',end:'15:30',name:'Сёмкин Матвей'},
+  {date:'2026-10-08',start:'14:00',end:'15:30',name:'Семкин Матвей'},
   {date:'2026-10-08',start:'15:30',end:'17:00',name:'Мищенко Михаил'},
   {date:'2026-10-09',start:'14:00',end:'15:30',name:'Мосеев Родион'},
   {date:'2026-10-09',start:'15:30',end:'17:00',name:'Мосеев Родион'}
@@ -126,7 +126,7 @@ const SCHEDULE_SEED_2026_10_19=[
   {date:'2026-10-20',start:'14:00',end:'15:30',name:'Ерманов Арсений',note:'Проверить написание фамилии по фото'},
   {date:'2026-10-20',start:'15:30',end:'17:00',name:'Мищенко Михаил'},
   {date:'2026-10-21',start:'09:30',end:'11:00',name:'Мищенко Михаил',note:'Запись на 08:00 зачёркнута; время изменено на 09:30'},
-  {date:'2026-10-22',start:'14:00',end:'15:30',name:'Сёмкин Матвей'},
+  {date:'2026-10-22',start:'14:00',end:'15:30',name:'Семкин Матвей'},
   {date:'2026-10-22',start:'15:30',end:'17:00',name:'Шаповалов Григорий'},
   {date:'2026-10-23',start:'14:00',end:'15:30',name:'Ерманов Арсений',note:'Проверить написание фамилии по фото'},
   {date:'2026-10-23',start:'15:30',end:'17:00',name:'Палий Семён',note:'На фото фамилия похожа на «Палей»; использована существующая запись «Палий»'}
@@ -298,8 +298,8 @@ function installPracticeSchedule(rows, flag, period, matchStudent){
 }
 
 const SCHEDULE_SEED_2026_12_14=[
-  {date:'2026-12-14', start:'14:00', end:'15:30', name:'Сёмкин Матвей'},
-  {date:'2026-12-14', start:'15:30', end:'17:00', name:'Сёмкин Матвей'},
+  {date:'2026-12-14', start:'14:00', end:'15:30', name:'Семкин Матвей'},
+  {date:'2026-12-14', start:'15:30', end:'17:00', name:'Семкин Матвей'},
   {date:'2026-12-15', start:'14:00', end:'15:30', name:'Лобов Семён'},
   {date:'2026-12-15', start:'15:30', end:'17:00', name:'Лобов Семён'},
   {date:'2026-12-16', start:'09:00', end:'10:30', name:'Сысоев Артём'},
@@ -308,6 +308,29 @@ const SCHEDULE_SEED_2026_12_14=[
   {date:'2026-12-18', start:'14:00', end:'15:30', name:'Палий Семён'},
   {date:'2026-12-18', start:'15:30', end:'17:00', name:'Палий Семён'}
 ];
+
+const SCHEDULE_SEED_2026_12_21=[
+  {date:'2026-12-21', start:'14:00', end:'15:30', name:'Мосеев Родион'},
+  {date:'2026-12-21', start:'15:30', end:'17:00', name:'Мосеев Родион'},
+  {date:'2026-12-22', start:'14:00', end:'15:30', name:'Семкин Матвей'},
+  {date:'2026-12-23', start:'09:00', end:'10:30', name:'Лобов Семён'},
+  {date:'2026-12-23', start:'10:30', end:'12:00', name:'Лобов Семён'},
+  {date:'2026-12-24', start:'14:00', end:'15:30', name:'Мищенко Михаил'},
+  {date:'2026-12-24', start:'15:30', end:'17:00', name:'Палий Семён'},
+  {date:'2026-12-25', start:'14:00', end:'15:30', name:'Шаповалов Григорий'},
+  {date:'2026-12-25', start:'15:30', end:'17:00', name:'Палий Семён'}
+];
+
+function correctSemkinMatvey20261221(){
+  let changed=false;
+  for(const st of data.students){
+    const p=String(st.name||'').trim().split(/\s+/);
+    if(p.length>=2 && ['семкин','семин','несемин'].includes(normNameSeed(p[0])) && normNameSeed(p[1])==='матвей' && p[0]!=='Семкин'){
+      st.name=['Семкин',...p.slice(1)].join(' '); changed=true;
+    }
+  }
+  if(changed)save();
+}
 
 function findDecemberStudent(name){
   const target=normNameSeed(name);
@@ -406,8 +429,10 @@ $('scheduleCsv').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new Fil
 
 function clearAll(){if(confirm('Удалить ВСЕ данные Driving C?')){localStorage.removeItem(KEY);location.reload()}}
 function renderAll(){populateStudents();renderHome();renderWeek();renderStudents();renderJournal();renderReports();renderSettings()}
+correctSemkinMatvey20261221();
 installSchedule1216();installSchedule1923();installSchedule0914November();installPracticeSchedule(SCHEDULE_SEED_2026_11_30,'_scheduleSeed_2026_11_30','30 ноября – 5 декабря 2026',findScheduleStudent);
 installPracticeSchedule(SCHEDULE_SEED_2026_12_14,'_scheduleSeed_2026_12_14','14–19 декабря 2026',findDecemberStudent);
+installPracticeSchedule(SCHEDULE_SEED_2026_12_21,'_scheduleSeed_2026_12_21','21–25 декабря 2026',findDecemberStudent);
 resetForm();renderAll();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1.9').catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=1.10').catch(()=>{}));
 </script></body></html>
